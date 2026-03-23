@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  ADMIN
+  EDITOR
+}
+
+enum TipoArchivo {
+  IMAGEN
+  AUDIO
+  VIDEO
+  MODELO_3D
+}
+
+model Usuario {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  rol          RolUsuario    @default(EDITOR)
+  creadoEn     DateTime      @default(now()) @map("creado_en")
+  logs         LogActividad[]
+
+  @@map("usuarios")
+}
+
+model Categoria {
+  id      String  @id @default(uuid())
+  nombre  String
+  slug    String  @unique
+  saberes Saber[]
+
+  @@map("categorias")
+}
+
+model Saber {
+  id           String    @id @default(uuid())
+  titulo       String
+  descripcion  String?   @db.Text
+  categoriaId  String    @map("categoria_id")
+  categoria    Categoria @relation(fields: [categoriaId], references: [id])
+  previewUrl   String?   @map("preview_url")
+  creadoEn     DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+  archivos     Archivo[]
+
+  @@index([categoriaId])
+  @@map("saberes")
+}
+
+model Archivo {
+  id        String      @id @default(uuid())
+  saberId   String      @map("saber_id")
+  saber     Saber       @relation(fields: [saberId], references: [id], onDelete: Cascade)
+  tipo      TipoArchivo
+  url       String
+  mime      String?
+  nombre    String?
+  creadoEn  DateTime    @default(now()) @map("creado_en")
+
+  @@index([saberId])
+  @@map("archivos")
+}
+
+model LogActividad {
+  id        String   @id @default(uuid())
+  usuarioId String?  @map("usuario_id")
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  accion    String
+  detalle   String?  @db.Text
+  creadoEn  DateTime @default(now()) @map("creado_en")
+
+  @@index([usuarioId])
+  @@map("logs_actividad")
+}
